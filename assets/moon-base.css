@@ -1,0 +1,222 @@
+/* ==========================================================================
+   MoonDesign · moon-base.css
+   Base layer so the interface looks the same on Windows (125%/150%), macOS,
+   iPhone, iPad and iMac. Everything lives in @layer: any unlayered project CSS
+   wins, so it can be added without breaking what already exists.
+   Load it BEFORE the project's styles.
+   Sources: Tailwind preflight (MIT), shadcn/ui (MIT), Taste Skill (MIT),
+   Impeccable (Apache-2.0), Emil Kowalski (MIT) + original rules (ref 01).
+   ========================================================================== */
+
+@layer moon.tokens, moon.reset, moon.base;
+
+/* -------------------------------------------------------------------------- */
+@layer moon.tokens {
+  :root {
+    color-scheme: light dark;
+
+    /* Spacing (rem) */
+    --moon-space-0_5: .125rem; --moon-space-1: .25rem; --moon-space-2: .5rem;
+    --moon-space-3: .75rem; --moon-space-4: 1rem; --moon-space-5: 1.25rem;
+    --moon-space-6: 1.5rem; --moon-space-8: 2rem; --moon-space-10: 2.5rem;
+    --moon-space-12: 3rem; --moon-space-16: 4rem; --moon-space-20: 5rem;
+    --moon-space-24: 6rem; --moon-space-32: 8rem;
+
+    /* Typography — fixed scale (Operate mode). Never uncapped vw. */
+    --moon-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --moon-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --moon-text-xs: .75rem; --moon-text-sm: .875rem; --moon-text-base: 1rem;
+    --moon-text-lg: 1.125rem; --moon-text-xl: 1.25rem; --moon-text-2xl: 1.5rem;
+    --moon-text-3xl: 1.875rem; --moon-text-4xl: 2.25rem;
+    /* Fluid headlines ONLY for Persuade mode: rem + vw, capped in rem */
+    --moon-display: clamp(2rem, 1.2rem + 2.4vw, 3.5rem);
+
+    /* Radii */
+    --moon-radius: .625rem;
+    --moon-radius-sm: calc(var(--moon-radius) * .6);
+    --moon-radius-md: calc(var(--moon-radius) * .8);
+    --moon-radius-lg: var(--moon-radius);
+    --moon-radius-xl: calc(var(--moon-radius) * 1.4);
+    --moon-radius-full: 9999px;
+
+    /* Controls: height by POINTER TYPE, not by screen */
+    --moon-control-h-sm: 2rem;   /* 32 */
+    --moon-control-h: 2.5rem;    /* 40 by default */
+    --moon-control-h-lg: 2.75rem;/* 44 */
+    --moon-hit-min: 24px;        /* WCAG 2.5.8 */
+
+    /* Capped container: it does not stretch on iMac/4K */
+    --moon-container: 80rem;
+    --moon-gutter: clamp(1rem, 4vw, 2.5rem);
+
+    /* Layers */
+    --moon-z-sticky: 100; --moon-z-dropdown: 400; --moon-z-overlay: 500;
+    --moon-z-modal: 600; --moon-z-toast: 700; --moon-z-tooltip: 800;
+
+    /* Motion */
+    --moon-ease-out: cubic-bezier(.23, 1, .32, 1);
+    --moon-ease-in-out: cubic-bezier(.77, 0, .175, 1);
+    --moon-ease-drawer: cubic-bezier(.32, .72, 0, 1);
+    --moon-dur-press: 160ms; --moon-dur-hover: 150ms; --moon-dur-menu: 200ms;
+    --moon-dur-modal: 280ms; --moon-dur-fade: 150ms;
+    --moon-dur-move: 200ms;      /* zeroed by reduced motion */
+
+    /* Focus */
+    --moon-ring-width: 2px; --moon-ring-offset: 2px;
+    --moon-ring-color: Highlight;
+  }
+
+  @media (pointer: fine)   { :root { --moon-control-h: 2.25rem; } }   /* 36: mouse/trackpad */
+  @media (pointer: coarse) { :root { --moon-control-h: 2.75rem; --moon-control-h-sm: 2.75rem; } } /* touch: everything ≥44px */
+
+  @media (prefers-reduced-motion: reduce) {
+    :root { --moon-dur-move: 0ms; }   /* no movement; fades and color changes stay */
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+@layer moon.reset {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html {
+    -webkit-text-size-adjust: 100%;       /* iOS does not inflate text on rotation */
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-gutter: stable;             /* no centering "jump" on Windows */
+    tab-size: 4;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;                   /* iOS: browser toolbar */
+    line-height: 1.5;                     /* never "normal": it varies by OS/font */
+    font-synthesis: none;                 /* no faux bold/italic that differs per browser */
+    -webkit-font-smoothing: antialiased;  /* macOS only: brings the weight closer to Windows */
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Controls inherit typography (otherwise Safari/Chrome use the system font) */
+  button, input, select, optgroup, textarea {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+  button, [type="button"], [type="reset"], [type="submit"] {
+    -webkit-appearance: button;           /* iOS: allows custom radius/styles */
+    appearance: button;
+    touch-action: manipulation;           /* no double-tap delay */
+  }
+
+  /* iOS zooms in when focusing fields under 16px */
+  @media (pointer: coarse) {
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea {
+      font-size: max(16px, 1em);
+    }
+  }
+
+  img, video { max-width: 100%; height: auto; }
+  img, svg, video, canvas { vertical-align: middle; }
+
+  h1, h2, h3, h4, h5, h6 { text-wrap: balance; overflow-wrap: break-word; }
+  p, li, dd, figcaption, blockquote { text-wrap: pretty; overflow-wrap: break-word; }
+
+  :focus-visible {
+    outline: var(--moon-ring-width) solid var(--moon-ring-color);
+    outline-offset: var(--moon-ring-offset);
+  }
+
+  [hidden]:where(:not([hidden="until-found"])) { display: none !important; }
+}
+
+/* -------------------------------------------------------------------------- */
+@layer moon.base {
+  /* Capped container */
+  .moon-container {
+    width: min(100% - 2 * var(--moon-gutter), var(--moon-container));
+    margin-inline: auto;
+  }
+
+  /* Button that centers the same on Windows and macOS */
+  .moon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: var(--moon-space-2);
+    min-height: var(--moon-control-h);
+    padding-inline: var(--moon-space-4);
+    padding-block: 0;
+    border: 1px solid transparent;
+    border-radius: var(--moon-radius-md);
+    font-size: var(--moon-text-sm); font-weight: 500; line-height: 1.2;
+    white-space: nowrap; cursor: pointer; user-select: none; -webkit-user-select: none;
+    transition: background-color var(--moon-dur-hover) ease, color var(--moon-dur-hover) ease,
+                border-color var(--moon-dur-hover) ease, transform var(--moon-dur-press) var(--moon-ease-out);
+  }
+  .moon-btn:active:not(:disabled) { transform: scale(.97); }
+  .moon-btn:disabled, .moon-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+  .moon-btn > svg { width: 1.15em; height: 1.15em; flex-shrink: 0; }
+  .moon-btn:has(> svg:first-child) { padding-inline-start: var(--moon-space-3); }
+  .moon-btn--sm { min-height: var(--moon-control-h-sm); padding-inline: var(--moon-space-3); }
+  .moon-btn--lg { min-height: var(--moon-control-h-lg); padding-inline: var(--moon-space-6); font-size: var(--moon-text-base); }
+  .moon-btn--icon { padding-inline: 0; width: var(--moon-control-h); }
+
+  /* Label trimmed to cap height: optical centering independent of font metrics */
+  .moon-label { display: block; text-box: trim-both cap alphabetic; }
+
+  /* Hit area larger than the drawn shape */
+  .moon-hit { position: relative; }
+  .moon-hit::before {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: max(100%, var(--moon-hit-min)); height: max(100%, var(--moon-hit-min));
+    translate: -50% -50%;
+  }
+  @media (pointer: coarse) {
+    .moon-hit::before { width: max(100%, 44px); height: max(100%, 44px); }
+  }
+
+  /* Text field */
+  .moon-field {
+    display: block; width: 100%; min-width: 0;
+    min-height: var(--moon-control-h);
+    padding: 0 var(--moon-space-3);
+    border: 1px solid color-mix(in oklab, currentColor 22%, transparent);
+    border-radius: var(--moon-radius-md);
+    background: transparent;
+    font-size: var(--moon-text-base); line-height: 1.3;
+    -webkit-appearance: none; appearance: none;
+  }
+  @media (pointer: fine) { .moon-field { font-size: var(--moon-text-sm); } }
+  textarea.moon-field { padding-block: var(--moon-space-2); min-height: 6rem; resize: vertical; }
+
+  /* Modal centering WITHOUT translate(-50%,-50%) (crisp text at 1.25x) */
+  .moon-center {
+    position: fixed; inset: 0; margin: auto;
+    width: min(100% - 2rem, 32rem); height: fit-content;
+    max-height: calc(100dvh - 2rem); overflow: auto;
+    overscroll-behavior: contain;
+  }
+  dialog.moon-center { padding: var(--moon-space-6); border: 0; border-radius: var(--moon-radius-lg); }
+
+  /* Aligned card titles: reserve 2 lines */
+  .moon-title-2l { min-height: calc(2 * 1lh); }
+
+  /* Numbers that do not jitter */
+  .moon-tabular { font-variant-numeric: tabular-nums; }
+
+  /* Reading measure */
+  .moon-measure { max-width: 65ch; }
+
+  /* Fixed bars with safe area */
+  .moon-safe-bottom { padding-bottom: max(var(--moon-space-4), env(safe-area-inset-bottom)); }
+  .moon-safe-top { padding-top: env(safe-area-inset-top); }
+
+  /* Hover only with a fine pointer (no "sticky" hover on iOS) */
+  @media (hover: hover) and (pointer: fine) {
+    .moon-hover-lift > .moon-surface { transition: transform var(--moon-dur-move) var(--moon-ease-out); }
+    .moon-hover-lift:hover > .moon-surface { transform: translateY(-2px); }
+  }
+
+  .moon-sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+}
